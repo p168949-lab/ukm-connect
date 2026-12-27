@@ -1,0 +1,89 @@
+'use strict';
+const $=id=>document.getElementById(id), page=$('page'), live=$('live'), app=$('app');
+const key='flutter.ukm.geo.study.v2', resultKey='ukm-geo-report-v2';
+const params=new URLSearchParams(location.search);
+let code='U'+crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase().padStart(7,'0');
+let first=params.get('first')==='smart'||(params.get('first')!=='normal'&&Math.random()<.5);
+let round=0, q=0, start, timeout, answers=[],results=[],ready=false,invalid=false;
+const mode=()=>first!==(round===1)?'Smart Feed':'Normal Feed';
+const questions=['Berapa pek nasi lemak percuma yang masih ada?','Di manakah bengkel AI untuk pelajar FTSM diadakan?'];
+function makeData(){
+ const now=Date.now(),all='All campus';
+ function post(id,title,cat,place,age,remain,audience,note,qty=0){
+ return {id,title,cat,place,created:now-age*60000,end:now+remain*60000,audience,note,qty,sample:true}}
+ const rows=[
+ post(1,'Free nasi lemak',2,1,1296,144,'FTSM','Collect at the main lobby before the offer expires.',round?3:5),
+ post(2,'AI workshop for beginners',1,round?0:2,180,60,'FTSM','This workshop is for FTSM students. Please bring your laptop.'),
+ post(3,'Scientific calculator • RM35',3,3,5,14400,all,'Pick up at the lobby.',1),
+ post(4,'Extended library hours',0,4,60,10020,all,'Extra study hours during revision week.'),
+ post(5,'Campus cycling day',1,3,12,720,all,'Meet at the main entrance.'),
+ post(6,'Economics book exchange',3,4,20,14000,'FEP','Second-hand textbooks available.',4),
+ post(7,'Free curry puffs',2,3,8,360,all,'Pick up at the counter.',8),
+ post(8,'AI workshop for business students',1,4,30,540,'FEP','For FEP students.'),
+ post(9,'Computer lab opening hours',0,1,48,9080,'FTSM','Check the lab schedule before visiting.')];
+ return {rows,faculty:'FTSM',college:'KTHO',saved:[],smart:mode()==='Smart Feed',demo:0};
+}
+function show(html){
+ live.hidden=true;document.querySelector('main').hidden=false;page.innerHTML=html;window.scrollTo(0,0);
+}
+function intro(){
+ show('<b class="k">UKM Bangi · Prototaip pelajar</b><h1>Cari maklumat di kampus</h1><p>Pilih cara anda mahu mencuba UKM Connect.</p><a class="explore" href="app.html">Teroka dengan lokasi saya</a><p class="dim">Tekan <strong>Use My Location</strong> dalam aplikasi untuk mendapatkan satu bacaan. Pilih <strong>Refresh location</strong> selepas bergerak atau gunakan lokasi demo. Koordinat peranti tidak disimpan dalam aplikasi.</p><hr><h2>Ujian pengguna</h2><p>Cuba Normal Feed dan Smart Feed. Cari makanan dan bengkel, kemudian nilai setiap paparan. Masa anggaran 3–5 minit.</p><p class="dim">Penyertaan sukarela. Semua peserta bermula di Pusanika dengan profil FTSM. GPS tidak digunakan. Masa dan ketepatan disimpan dalam pelayar sehingga anda memilih untuk berkongsi atau memadam keputusan.</p><button id="go">Saya setuju dan mahu mula ujian</button><details><summary>Maklumat lokasi</summary><p class="dim">Jarak garis lurus ke titik rujukan kampus. Titik ini anggaran, bukan pintu masuk bangunan. Hantaran adalah contoh untuk ujian. Sumber: <a href="https://mapcarta.com/W135349684">Pusanika</a>, <a href="https://mapcarta.com/W800930177">FTSM</a> (© OpenStreetMap contributors), DECTAR dan PTSL (WorldPlaces), hentian KL 222 KTHO (Near Place).</p></details>');
+ $('go').onclick=prepare;
+ try{const last=localStorage.getItem(resultKey);if(last){page.insertAdjacentHTML('beforeend','<button class="alt" id="last">Lihat keputusan terakhir</button>');$('last').onclick=()=>report(last)}}catch{}
+}
+function prepare(){
+ q=0;answers=[];invalid=false;ready=false;
+ show('<b class="k">Pusingan '+(round+1)+' daripada 2</b><h1>'+mode()+'</h1><p>Kekalkan paparan <strong>'+mode()+'</strong> dan lokasi demo. Lokasi dan mod feed ditetapkan untuk ujian ini.</p><p>Selepas menemui maklumat, tekan <strong>Jawab</strong> di bawah skrin. Masa berhenti apabila anda menekan butang itu.</p><p class="dim">Masa bermula apabila tugasan muncul bersama aplikasi. Gunakan satu tab sahaja.</p><button id="start">Mula tugasan</button><p id="status" role="status"></p>');
+ $('start').onclick=()=>{
+ try{localStorage.setItem(key,JSON.stringify(JSON.stringify(makeData())))}catch{$('status').textContent='Benarkan storan laman ini dan cuba lagi.';return}
+ $('start').disabled=true;$('status').textContent='Memuatkan aplikasi…';
+ app.src='app.html?session='+Date.now();
+ timeout=setTimeout(()=>{$('status').textContent='Aplikasi masih belum sedia. Semak internet atau cuba Chrome / Safari.';$('start').disabled=false;},30000)
+ }
+}
+window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||e.source!==app.contentWindow||e.data!=='app-ready'||ready)return;
+ ready=true;clearTimeout(timeout);task();
+});
+function task(){
+ page.innerHTML='';document.querySelector('main').hidden=true;live.hidden=false;
+ $('task').innerHTML='<small>'+mode()+' · Tugasan '+(q+1)+'/2</small><br><b>'+questions[q]+'</b><div class="row"><button class="alt" id="skip">Tak jumpa</button><button id="answer">Jawab</button></div>';
+ start=performance.now();$('skip').onclick=()=>stop(true);$('answer').onclick=()=>stop(false);
+}
+function stop(skip){
+ const seconds=((performance.now()-start)/1000).toFixed(1);
+ try{if(JSON.stringify(JSON.parse(JSON.parse(localStorage.getItem(key))).smart)!==JSON.stringify(mode()==='Smart Feed'))invalid=true}catch{invalid=true}
+ const choices=q?['FTSM','Pusanika','Dewan Canselor','PTSL']:['3','4','5','8'];
+ const correct=q?(round?1:2):(round?0:2);
+ function record(i){answers.push({seconds,answer:i<0?'Tak jumpa':choices[i],ok:i===correct});if(q===0){q=1;show('<b class="k">'+mode()+'</b><h1>Tugasan kedua</h1><p>Gunakan paparan yang sama. Kosongkan carian atau tapis kategori jika perlu.</p><button id="next">Mula tugasan kedua</button>');$('next').onclick=task}else rate()}
+ if(skip){record(-1);return}
+ show('<b class="k">Tugasan '+(q+1)+'/2 · Masa dihentikan</b><h1>'+questions[q]+'</h1>'+choices.map((x,i)=>'<button class="alt" id="a'+i+'">'+x+'</button>').join('')+'<button id="none">Tidak pasti</button>');
+ choices.forEach((_,i)=>$('a'+i).onclick=()=>record(i));$('none').onclick=()=>record(-1);
+}
+function rate(){
+ app.src='about:blank';
+ const scale=(name,title,low,high)=>'<fieldset><legend>'+title+'</legend><div class="row">'+[1,2,3,4,5].map(i=>'<label><input type="radio" name="'+name+'" required value="'+i+'"><span>'+i+'</span></label>').join('')+'</div><div class="ends"><small>'+low+'</small><small>'+high+'</small></div></fieldset>';
+ show('<b class="k">Pusingan '+(round+1)+'/2</b><h1>Penilaian '+mode()+'</h1><form id="form">'+scale('ease','Mudahkah anda mencari maklumat?','Sangat sukar','Sangat mudah')+scale('relevance','Sejauh mana hantaran teratas sesuai dengan tugasan?','Tidak relevan','Sangat relevan')+'<label>Ulasan pilihan<textarea name="note" maxlength="250" placeholder="Jangan masukkan maklumat peribadi"></textarea></label><button>'+(round?'Lihat keputusan':'Teruskan ke pusingan kedua')+'</button></form>');
+ $('form').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target);
+ results.push([mode(),...answers.map((a,i)=>(i?'Bengkel':'Makanan')+' — '+a.seconds+'s, '+a.answer+' ('+(a.ok?'betul':'tidak berjaya')+')'),'Mudah '+d.get('ease')+'/5, relevan '+d.get('relevance')+'/5',invalid?'Semak semula mod feed.':'',d.get('note').trim()].filter(Boolean).join('\n'));
+ if(!round){round++;prepare()}else{
+ const t='UKM Connect • '+code+'\n'+new Date().toISOString().slice(0,10)+' UTC\n\n'+results.join('\n\n');
+ try{localStorage.setItem(resultKey,t);localStorage.removeItem(key)}catch{}report(t)}
+ }
+}
+function report(t){
+ show('<b class="k">Ujian selesai</b><h1>Terima kasih!</h1><p>Salin keputusan dan tampal dalam balasan WhatsApp kepada orang yang mengirim pautan ini. Keputusan belum dihantar secara automatik.</p><textarea id="result" aria-label="Ringkasan keputusan" readonly rows="12"></textarea><button id="copy">Salin keputusan</button><p role="status" id="status"></p><button class="alt" id="clear">Padam keputusan pada peranti</button>');
+ page.insertAdjacentHTML('beforeend','<p><a href="app.html">Teroka lokasi sebenar selepas ujian</a></p>');
+ $('result').value=t;
+ if(window.feedbackForm && /^https:\/\/(forms\.gle\/|docs\.google\.com\/forms\/)/.test(window.feedbackForm)){
+   const link=document.createElement('a');
+   link.href=window.feedbackForm;link.target='_blank';link.rel='noopener noreferrer';
+   link.textContent='Jawab soal selidik SUS';link.style.cssText='display:block;text-align:center;font-weight:700;margin:18px;color:#81012d';
+   $('status').after(link);
+   page.querySelector('p').textContent='Salin keputusan, buka Google Forms dan tampal ringkasan ke dalam borang. Tekan Hantar pada borang tersebut.';
+ }
+
+ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(t);$('status').textContent='Keputusan disalin.'}catch{$('result').select();$('status').textContent='Pilih Salin pada peranti anda.'}};
+ $('clear').onclick=()=>{if(confirm('Padam keputusan ini daripada pelayar?')){localStorage.removeItem(resultKey);location.reload()}};
+}
+intro();
