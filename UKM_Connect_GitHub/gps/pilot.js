@@ -28,6 +28,30 @@ function show(html){
 }
 let fix=null,requestId=0;
 window.ukmStudyFix=()=>fix;
+// Same five landmarks as campusPins in main.dart. Distances are in metres.
+function nearestPin(c){
+ const rad=Math.PI/180;
+ const pins=[[2.92631,101.78123],[2.91820,101.77181],[2.93064,101.77832],[2.93032,101.781183],[2.92585,101.78206]];
+ return Math.min(...pins.map(([lat,lon])=>{
+   const a=Math.sin((lat-c.latitude)*rad/2)**2+Math.cos(lat*rad)*Math.cos(c.latitude*rad)*Math.sin((lon-c.longitude)*rad/2)**2;
+   return 12742000*Math.asin(Math.sqrt(Math.min(1,a)));
+ }));
+}
+function suggestDemo(distance){
+ const uncertain=distance-fix.accuracy<2000;
+ show(`<b class="k">Ujian pengguna · Pilihan lokasi</b>
+ <h1>Cuba demo Pusanika?</h1>
+ <p>Berdasarkan bacaan peranti, lokasi hantaran terdekat di UKM Bangi dianggarkan <strong>${(distance/1000).toFixed(1)} km</strong> dari anda.</p>
+ <p>Semua hantaran dalam ujian ini mendapat sifar mata jarak pada bacaan tersebut. Pilih demo Pusanika untuk melihat bagaimana jarak mempengaruhi Smart Feed.</p>
+ ${uncertain?'<p class="dim">Bacaan mungkin kurang tepat berhampiran had 2 km. Anda boleh semak semula lokasi.</p>':''}
+ <button id="pusanika">Guna demo Pusanika</button>
+ <button class="alt" id="keep">Kekalkan lokasi saya</button>
+ <button class="alt" id="retry">Pilih semula lokasi</button>
+ <p class="dim">Pilihan anda digunakan untuk kedua-dua pusingan. Masa ujian belum bermula.</p>`);
+ $('pusanika').onclick=()=>{fix=null;prepare()};
+ $('keep').onclick=prepare;
+ $('retry').onclick=()=>{fix=null;choose()};
+}
 function choose(){
  show(`<b class="k">Ujian pengguna · Sebelum mula</b><h1>Pilih lokasi ujian</h1>
  <p>Lokasi menentukan jarak ke setiap hantaran dan mempengaruhi susunan Smart Feed. Kedua-dua pusingan menggunakan lokasi yang sama.</p>
@@ -48,7 +72,8 @@ function choose(){
      if(id!==requestId)return;
      if(![c.latitude,c.longitude,c.accuracy].every(Number.isFinite))return fail({});
      fix=Object.freeze({latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy});
-     prepare();
+     const distance=nearestPin(fix);
+     if(distance>=2000)suggestDemo(distance);else prepare();
    },fail,{maximumAge:0,enableHighAccuracy:true,timeout:15000})}catch(e){fail(e)}
  };
 }
