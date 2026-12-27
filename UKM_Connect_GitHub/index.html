@@ -1,0 +1,17 @@
+<!doctype html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#81012d"><title>UKM Connect | Ujian pengguna</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3f4;color:#281f26;font:1rem/1.5 system-ui,sans-serif;--w:#81012d}
+main{margin:auto;max-width:600px;min-height:100vh;background:white;padding:clamp(21px,5vw,44px);padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px;color:var(--w);font-size:1.25rem;font-weight:780;margin:0 0 34px}svg{width:42px;height:42px}
+h1{font-size:clamp(1.8rem,6vw,2.4rem);letter-spacing:-.045em;line-height:1.13;margin:8px 0 18px}p{margin:12px 0}small,.dim{font-size:.89rem;color:#61535e}
+b.k{color:var(--w);letter-spacing:.08em;font-size:.82rem;text-transform:uppercase}
+ol{padding-left:24px;margin:24px 0}li{padding:5px 0 5px 5px}li::marker{color:var(--w);font-weight:700}button,textarea,input{font:inherit}button{cursor:pointer;background:var(--w);color:white;font-weight:650;border:none;border-radius:13px;min-height:48px;padding:12px 16px;width:100%;margin-top:16px}button.alt{background:#f9ecf1;color:var(--w)}button:disabled{opacity:.6}button:active{filter:brightness(.8)}
+textarea{display:block;resize:vertical;border-radius:10px;width:100%;border:1px solid #c9bfc4;padding:10px;margin:8px 0}
+fieldset{padding:0;border:0;margin:24px 0}legend{font-weight:650;margin-bottom:9px}
+.row{display:flex;gap:8px}.row label{flex:1;text-align:center}label span{display:block;border:1px solid #ddd1d6;border-radius:10px;padding:11px}label input{position:absolute;opacity:0}input:checked+span{background:var(--w);color:white}input:focus-visible+span{outline:3px solid #3688be}
+.ends{display:flex;justify-content:space-between;margin-top:4px}
+#live{height:100vh;height:100dvh;display:flex;flex-direction:column;margin:auto;max-width:680px;background:white}iframe{border:0;flex:1;min-height:0;width:100%}#live[hidden]{display:flex;position:fixed;left:-200vw;top:0;width:100%}main[hidden]{display:none}#task{padding:10px 15px max(10px,env(safe-area-inset-bottom));box-shadow:0 -3px 14px #2b061612;position:relative}#task button{margin-top:6px;padding:7px;min-height:42px}#task .row{align-items:center}#task b{font-size:.95rem}
+#status{color:var(--w);font-weight:bold}progress{width:100%;accent-color:var(--w);height:7px;margin-bottom:14px}
+</style></head><body><main><header><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#81012d"/><path d="M8 19 24 11 40 19 24 27Z M14 23V32Q24 40 34 32V23M39 20V30" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round"/></svg>UKM Connect</header><section id="page"></section></main>
+<div id="live" hidden><iframe title="Aplikasi UKM Connect" id="app" allow="geolocation 'none'"></iframe><div id="task"></div></div>
+<script src="form.js"></script><script src="pilot.js"></script></body></html>
